@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10243a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Regional Exam Prep">
+<link rel="manifest" href="manifest.json">
+<title>Regional Anaesthesia Exam Prep</title>
+<style>
+:root{--navy:#10243a;--blue:#235b86;--ink:#172435;--muted:#64748b;--bg:#f3f6fa;--card:#fff;--line:#dce4ed;--green:#147d55;--red:#b93838}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 20px}
+header small{opacity:.75;letter-spacing:.08em;text-transform:uppercase;font-size:11px}h1{font-size:23px;margin:7px 0 4px}header p{margin:0;color:#d6e2ee;font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 14px calc(28px + env(safe-area-inset-bottom))}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 16px}.stat,.panel,.question{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px}.stat b{display:block;font-size:21px}.stat span{font-size:11px;color:var(--muted)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+button,select{font:inherit}button{border:0;border-radius:11px;padding:12px 13px;background:var(--blue);color:white;font-weight:650;cursor:pointer}
+nav button{background:#e4ebf3;color:#29445e;font-size:13px;padding:11px 5px}nav button.active{background:var(--navy);color:white}
+.panel{margin-bottom:12px}.panel h2{font-size:17px;margin:0 0 10px}.muted{color:var(--muted);font-size:13px;line-height:1.45}
+.chapter{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:12px 0}.chapter:first-of-type{border-top:0}.chapter strong{font-size:14px}.chapter small{display:block;color:var(--muted);margin-top:3px;font-size:12px}
+.question{margin-bottom:12px}.qmeta{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.question h2{font-size:18px;line-height:1.4;margin:10px 0 14px}
+.option{display:block;width:100%;text-align:left;background:#f6f8fb;color:var(--ink);border:1px solid var(--line);font-weight:500;margin:8px 0;padding:13px;border-radius:11px}.option.selected{border:2px solid var(--blue);background:#edf5fb}.option.correct{border:2px solid var(--green);background:#edf8f2}.option.wrong{border:2px solid var(--red);background:#fff1f1}
+.explain{background:#f1f6fa;border-radius:11px;padding:12px;margin-top:12px;font-size:14px;line-height:1.5}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button.secondary{background:#e7edf4;color:#29445e}.actions button:disabled{opacity:.4}
+.progress{height:8px;background:#e6edf4;border-radius:9px;overflow:hidden;margin:8px 0 12px}.progress i{display:block;height:100%;background:#3d8b72;width:0}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-bottom:10px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+.hidden{display:none!important}.pill{display:inline-block;background:#eaf0f6;color:#39546e;border-radius:20px;padding:5px 9px;font-size:11px}
+@media(min-width:600px){main{padding-top:22px}.stats{gap:12px}.stat{padding:17px}}
+</style>
+</head>
+<body>
+<header><small>iPhone study companion</small><h1>Regional Anaesthesia Exam Prep</h1><p>Chapter practice · explanations · bookmarks · progress</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><b id="attempted">0</b><span>Answered</span></div>
+ <div class="stat"><b id="accuracy">—</b><span>Accuracy</span></div>
+ <div class="stat"><b id="saved">0</b><span>Bookmarked</span></div>
+</section>
+<nav>
+ <button class="active" data-tab="study">Study</button><button data-tab="exam">Exam</button><button data-tab="review">Review</button>
+</nav>
+<section id="studyView">
+ <div class="panel"><h2>Choose a chapter</h2><p class="muted">Start with a topic below. This starter build contains sample original practice questions; it is not yet the complete book question bank.</p><div id="chapters"></div></div>
+ <div id="studyQuestion"></div>
+</section>
+<section id="examView" class="hidden">
+ <div class="panel"><h2>Practice exam</h2><p class="muted">A 10-question mixed set drawn from the questions currently loaded in this app.</p><button id="startExam">Start exam</button><div id="examArea"></div></div>
+</section>
+<section id="reviewView" class="hidden">
+ <div class="panel"><h2>Review your work</h2><div class="actions"><button id="showWrong">Incorrect answers</button><button class="secondary" id="showBookmarks">Bookmarks</button></div><div id="reviewArea" style="margin-top:12px"></div></div>
+</section>
+<footer>Independent study aid. Not affiliated with the book's publisher. Always verify clinical practice against current guidance and local protocols.</footer>
+</main>
+<script src="questions.js"></script>
+<script>
+const qs=window.QUESTION_BANK||[];
+const $=id=>document.getElementById(id);
+let activeList=[],idx=0,selected=null,mode="study",examSet=[],examAnswers={},examIndex=0;
+const load=()=>JSON.parse(localStorage.getItem("ra-progress")||'{"answers":{},"bookmarks":[]}');
+const save=s=>localStorage.setItem("ra-progress",JSON.stringify(s));
+function stats(){let s=load(),a=Object.values(s.answers);$("attempted").textContent=a.length;$("accuracy").textContent=a.length?Math.round(a.filter(x=>x.correct).length/a.length*100)+"%":"—";$("saved").textContent=s.bookmarks.length}
+function chapters(){let names=[...new Set(qs.map(q=>q.chapter))];$("chapters").innerHTML=names.map(n=>`<div class="chapter"><div><strong>${n}</strong><small>${qs.filter(q=>q.chapter===n).length} starter questions</small></div><button data-chapter="${encodeURIComponent(n)}">Practise</button></div>`).join("");document.querySelectorAll("[data-chapter]").forEach(b=>b.onclick=()=>{activeList=qs.filter(q=>q.chapter===decodeURIComponent(b.dataset.chapter));idx=0;renderQuestion("studyQuestion")})}
+function renderQuestion(target){let q=activeList[idx];if(!q){$(target).innerHTML='<p class="muted">No questions in this set yet.</p>';return}let s=load(),prev=s.answers[q.id],chosen=selected??(prev?prev.choice:null),answered=selected!==null||!!prev;
+$(target).innerHTML=`<div class="question"><div class="qmeta">${q.chapter} · ${idx+1} of ${activeList.length}</div><h2>${q.prompt}</h2>${q.choices.map((c,i)=>`<button class="option ${answered&&i===q.answer?'correct':answered&&i===chosen&&i!==q.answer?'wrong':chosen===i?'selected':''}" data-choice="${i}" ${answered?'disabled':''}>${String.fromCharCode(65+i)}. ${c}</button>`).join("")}${answered?`<div class="explain"><b>${chosen===q.answer?'Correct':'Not quite'}.</b> ${q.explanation}</div>`:''}<div class="actions"><button class="secondary" id="bookmark">${s.bookmarks.includes(q.id)?'★ Bookmarked':'☆ Bookmark'}</button><button id="next" ${!answered?'disabled':''}>${idx===activeList.length-1?'Finish':'Next question'}</button></div></div>`;
+document.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{selected=Number(b.dataset.choice);let st=load();st.answers[q.id]={choice:selected,correct:selected===q.answer};save(st);renderQuestion(target);stats()});
+$("bookmark").onclick=()=>{let st=load();st.bookmarks=st.bookmarks.includes(q.id)?st.bookmarks.filter(x=>x!==q.id):[...st.bookmarks,q.id];save(st);renderQuestion(target);stats()};
+$("next").onclick=()=>{idx++;selected=null;renderQuestion(target)};
+}
+function tab(t){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));["study","exam","review"].forEach(x=>$(x+"View").classList.toggle("hidden",x!==t))}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$("startExam").onclick=()=>{examSet=[...qs].sort(()=>Math.random()-.5).slice(0,Math.min(10,qs.length));examAnswers={};examIndex=0;renderExam()};
+function renderExam(){let q=examSet[examIndex];if(!q){let n=Object.keys(examAnswers).length,score=examSet.filter(x=>examAnswers[x.id]===x.answer).length;$("examArea").innerHTML=`<h3>Exam complete</h3><p>You scored <b>${score}/${n}</b> (${Math.round(score/n*100)}%).</p><button onclick="document.getElementById('startExam').click()">Try another set</button>`;return}
+$("examArea").innerHTML=`<p class="muted">Question ${examIndex+1} of ${examSet.length}</p><div class="progress"><i style="width:${examIndex/examSet.length*100}%"></i></div><div class="question"><h2>${q.prompt}</h2>${q.choices.map((c,i)=>`<button class="option ${examAnswers[q.id]===i?'selected':''}" data-exam="${i}">${String.fromCharCode(65+i)}. ${c}</button>`).join("")}<div class="actions"><button id="examNext" ${examAnswers[q.id]===undefined?'disabled':''}>${examIndex===examSet.length-1?'Submit':'Next'}</button></div></div>`;
+document.querySelectorAll("[data-exam]").forEach(b=>b.onclick=()=>{examAnswers[q.id]=Number(b.dataset.exam);renderExam()});
+$("examNext").onclick=()=>{if(examIndex<examSet.length-1){examIndex++;renderExam()}else{examSet.forEach(x=>{let s=load();s.answers[x.id]={choice:examAnswers[x.id],correct:examAnswers[x.id]===x.answer};save(s)});stats();renderExam()}};
+}
+function review(kind){let s=load(),ids=kind==="wrong"?Object.keys(s.answers).filter(id=>!s.answers[id].correct):s.bookmarks;let list=qs.filter(q=>ids.includes(q.id));$("reviewArea").innerHTML=list.length?list.map(q=>`<div class="chapter"><div><strong>${q.topic}</strong><small>${q.prompt}</small></div><button data-review="${q.id}">Open</button></div>`).join(""):'<p class="muted">Nothing to review here yet.</p>';document.querySelectorAll("[data-review]").forEach(b=>b.onclick=()=>{activeList=list;idx=list.findIndex(q=>q.id===b.dataset.review);selected=null;tab("study");renderQuestion("studyQuestion")})}
+$("showWrong").onclick=()=>review("wrong");$("showBookmarks").onclick=()=>review("bookmarks");
+chapters();stats();if(qs.length){activeList=[qs[0]];renderQuestion("studyQuestion")}
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+</script>
+</body></html>

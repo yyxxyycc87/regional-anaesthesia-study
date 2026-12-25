@@ -1,0 +1,9 @@
+{
+  "name": "Regional Anaesthesia Exam Prep",
+  "short_name": "Regional Exam",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#10243a",
+  "icons": []
+}
